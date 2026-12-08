@@ -11,10 +11,6 @@ on:
         description: Upload generated coverage to Codecov
         type: boolean
         default: true
-      nightly-format:
-        description: Use the repository's nightly cargo format alias
-        type: boolean
-        default: false
       sccache:
         description: Cache Rust compilation with sccache
         type: boolean
@@ -46,17 +42,10 @@ jobs:
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
       - name: Install Rust
         run: rustup update stable
-      - name: Install nightly formatter
-        if: inputs.nightly-format
-        run: rustup toolchain install nightly --component rustfmt
       - uses: taiki-e/install-action@cargo-llvm-cov
         if: inputs.coverage
       - name: Format
-        if: ${{ !inputs.nightly-format }}
-        run: cargo fmt --check
-      - name: Format with nightly alias
-        if: inputs.nightly-format
-        run: cargo +nightly format
+        run: cargo format --check
       - name: Clippy
         run: cargo clippy --tests -- --deny warnings
       - name: Docs

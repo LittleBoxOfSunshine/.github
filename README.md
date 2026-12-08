@@ -8,6 +8,27 @@ Reusable workflows for LittleBoxOfSunshine repositories.
 all-features code coverage on Ubuntu with stable Rust, then uploads coverage to
 Codecov. The caller must contain a Rust project at the repository root.
 
+### Formatting setup
+
+Merge the alias from [`.cargo/config.toml`](.cargo/config.toml) into the calling
+repository's `.cargo/config.toml` and check it in:
+
+```toml
+[alias]
+format = "fmt -- --config normalize_comments=true --config imports_granularity=Crate --config group_imports=StdExternalCrate"
+```
+
+Run `cargo format` locally to apply formatting, or `cargo format --check` to run
+the same check as CI. Formatting always uses this alias on stable Rust; there is
+no formatting workflow input and no nightly toolchain dependency.
+
+The CLI overrides normalize comments, merge imports at crate granularity, and
+group standard-library, external-crate, and local imports. These options are
+still marked unstable when read from `rustfmt.toml`; the Cargo alias supplies
+them as CLI overrides instead so they take effect on stable rustfmt. A plain
+`cargo fmt` does not use this alias; use `cargo format` for matching local and
+CI behavior.
+
 Add the following workflow to a calling repository:
 
 ```yaml
@@ -43,7 +64,6 @@ All inputs are optional booleans:
 | --- | --- | --- |
 | `coverage` | `true` | Install cargo-llvm-cov and generate all-features coverage. |
 | `upload-coverage` | `true` | Upload coverage to Codecov when `coverage` is also enabled. |
-| `nightly-format` | `false` | Install nightly rustfmt and run the caller's `cargo +nightly format` alias instead of `cargo fmt --check`. Requires a `format` alias in Cargo configuration. |
 | `sccache` | `false` | Enable sccache using GitHub's v2 cache service, except for release and manually dispatched runs. |
 
 Set `upload-coverage: false` to retain local coverage generation without Codecov.
