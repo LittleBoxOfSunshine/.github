@@ -4,10 +4,7 @@ Reusable workflows for LittleBoxOfSunshine repositories.
 
 ## Rust
 
-[The Rust workflow](.github/workflows/rust.yml) is based on the updated workflow
-in [interruptible-polling PR #11](https://github.com/LittleBoxOfSunshine/interruptible-polling/pull/11),
-at commit `6d9580f33060b4277f565287c48ddaaa9501a850`.
-It checks formatting, Clippy, documentation, builds, tests, doctests, and
+[The Rust workflow](.github/workflows/rust.yml) checks formatting, Clippy, documentation, builds, tests, doctests, and
 all-features code coverage on Ubuntu with stable Rust, then uploads coverage to
 Codecov. The caller must contain a Rust project at the repository root.
 
