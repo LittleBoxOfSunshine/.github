@@ -2,10 +2,27 @@ name: Rust
 
 on:
   workflow_call:
+    inputs:
+      coverage:
+        description: Generate all-features code coverage
+        type: boolean
+        default: true
+      upload-coverage:
+        description: Upload generated coverage to Codecov
+        type: boolean
+        default: true
+      nightly-format:
+        description: Use the repository's nightly cargo format alias
+        type: boolean
+        default: false
+      sccache:
+        description: Cache Rust compilation with sccache
+        type: boolean
+        default: false
     secrets:
       CODECOV_TOKEN:
-        description: Codecov upload token for the calling repository
-        required: true
+        description: Required when coverage and upload-coverage are enabled
+        required: false
 
 permissions:
   contents: read
@@ -19,11 +36,27 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+      - name: Run sccache-cache only on non-release runs
+        if: inputs.sccache && github.event_name != 'release' && github.event_name != 'workflow_dispatch'
+        uses: mozilla-actions/sccache-action@v0.0.3
+      - name: Set Rust caching env vars only on non-release runs
+        if: inputs.sccache && github.event_name != 'release' && github.event_name != 'workflow_dispatch'
+        run: |
+          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
       - name: Install Rust
         run: rustup update stable
+      - name: Install nightly formatter
+        if: inputs.nightly-format
+        run: rustup toolchain install nightly --component rustfmt
       - uses: taiki-e/install-action@cargo-llvm-cov
+        if: inputs.coverage
       - name: Format
+        if: ${{ !inputs.nightly-format }}
         run: cargo fmt --check
+      - name: Format with nightly alias
+        if: inputs.nightly-format
+        run: cargo +nightly format
       - name: Clippy
         run: cargo clippy --tests -- --deny warnings
       - name: Docs
@@ -35,8 +68,10 @@ jobs:
       - name: Doc Test
         run: cargo test --doc --all-features
       - name: Generate code coverage
+        if: inputs.coverage
         run: cargo llvm-cov --all-features --lcov --output-path lcov.info
       - name: Upload coverage to Codecov
+        if: inputs.coverage && inputs.upload-coverage
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}

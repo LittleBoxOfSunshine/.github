@@ -1,0 +1,26 @@
+name: Rust Valgrind
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  valgrind:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust
+        run: rustup update stable
+      - uses: cargo-bins/cargo-binstall@main
+      - name: Install valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+      - name: Install cargo-valgrind
+        run: cargo binstall cargo-valgrind -y
+      - name: Detect Memory Leaks
+        run: cargo valgrind test
