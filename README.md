@@ -33,8 +33,8 @@ jobs:
 ```
 
 Configure a `CODECOV_TOKEN` Actions secret in each calling repository that uploads
-coverage. Coverage upload failures fail the job, matching the source workflow. Fork pull requests
-and Dependabot pull requests normally do not receive Actions secrets, so the
+coverage. Coverage upload failures fail the job, matching the source workflow.
+Fork pull requests and Dependabot pull requests normally do not receive Actions secrets, so the
 token-based upload cannot be relied on for those runs. Do not use
 `pull_request_target` to run untrusted pull request code with secrets.
 
@@ -47,7 +47,7 @@ All inputs are optional booleans:
 | `coverage` | `true` | Install cargo-llvm-cov and generate all-features coverage. |
 | `upload-coverage` | `true` | Upload coverage to Codecov when `coverage` is also enabled. |
 | `nightly-format` | `false` | Install nightly rustfmt and run the caller's `cargo +nightly format` alias instead of `cargo fmt --check`. Requires a `format` alias in Cargo configuration. |
-| `sccache` | `false` | Enable the existing sccache integration except for release and manually dispatched runs. |
+| `sccache` | `false` | Enable sccache using GitHub's v2 cache service, except for release and manually dispatched runs. |
 
 Set `upload-coverage: false` to retain local coverage generation without Codecov.
 Set `coverage: false` to skip both coverage generation and upload. Neither case
