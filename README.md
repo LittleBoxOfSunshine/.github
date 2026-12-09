@@ -16,52 +16,9 @@ owner, that owner's own PRs cannot satisfy required code-owner approval. Add an
 eligible second owner or intentionally revise the policy before enabling it if
 owner-authored PRs must merge.
 
-### Deployment
-
-[`rulesets/targets.json`](rulesets/targets.json) explicitly selects
-`LittleBoxOfSunshine/json-mask` as the initial example target. This does not
-deploy rulesets to this `.github` repository or other repositories implicitly.
-Rulesets always target `refs/heads/main`.
-
-[The deployment workflow](.github/workflows/rulesets.yml) validates JSON and runs
-mocked deployment tests on pull requests, without credentials or GitHub writes.
-After relevant changes merge to `main`, it creates or updates the named rulesets
-on the listed targets and verifies the API readback. Manual dispatch on `main`
-can reapply the configuration or retry a failed deployment.
-
-Before enabling deployment:
-
-1. In this repository, create an Actions environment named `ruleset-deployment`.
-   Restrict deployments to `main`; configure a required reviewer if desired.
-2. Add an environment secret named `REPOSITORY_RULESETS_TOKEN`: a fine-grained
-   PAT limited to the listed target repositories, with **Administration: write**
-   and **Contents: read**. The ordinary `GITHUB_TOKEN` cannot administer other
-   repositories. Never commit the token.
-3. Merge a `.github/CODEOWNERS` file into each target's `main` containing
-   a single wildcard rule such as `* @LittleBoxOfSunshine @another-owner`
-   (comments and blank lines are allowed). Additional user owners are optional;
-   each listed owner must have write access. The script checks this before making
-   any writes to that target. `json-mask` currently needs this bootstrap step.
-4. Review the self-approval limitation above before merging configuration that
-   enables code-owner enforcement.
-
-API, permission, and verification errors fail the workflow rather than being
-ignored. Duplicate live ruleset names fail instead of updating an arbitrary ID.
-Unrelated rulesets and classic branch protection are left untouched. If classic
-protection exists, verify the deployed rulesets before removing it manually.
-Removing a target or JSON definition stops managing it; it does not delete live
-rulesets. Deployments are serialized and do not automatically roll back partially
-applied changes; rerun after fixing an error.
-
-Local validation (Python 3.9+, no dependencies or token):
-
-```sh
-python3 scripts/deploy_rulesets.py
-python3 -m unittest discover -s scripts -p 'test_*rulesets.py' -v
-```
-
-To apply locally after reviewing the targets and configuring `GH_TOKEN`, run
-`python3 scripts/deploy_rulesets.py --apply` from the repository root.
+The definitions target `refs/heads/main` and can be imported through GitHub's
+ruleset settings. Storing them here does not apply them to this repository or
+other repositories automatically. Deployment automation is deferred.
 
 ## Rust
 
