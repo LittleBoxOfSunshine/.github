@@ -58,10 +58,11 @@ token-based upload cannot be relied on for those runs. Do not use
 
 ### Options
 
-All inputs are optional booleans:
+All inputs are optional. `apt-packages` is a string; the other inputs are booleans:
 
 | Input | Default | Behavior |
 | --- | --- | --- |
+| `apt-packages` | `""` | Install whitespace-separated Ubuntu package names before Rust checks. Empty skips installation. |
 | `coverage` | `true` | Install cargo-llvm-cov and generate all-features coverage. |
 | `upload-coverage` | `true` | Upload coverage to Codecov when `coverage` is also enabled. |
 | `sccache` | `false` | Enable sccache using GitHub's v2 cache service, except for release and manually dispatched runs. |
@@ -82,6 +83,28 @@ jobs:
 The shared checks include tests in Clippy and the build, all-features docs, and
 explicit all-features doctests. Repositories migrating from simpler build/test
 workflows gain those checks even when coverage is disabled.
+
+### Additional system packages
+
+Use `apt-packages` when a Rust dependency needs native development libraries.
+For example, Climate-Shark's `serialport` dependency needs `libudev-dev` on Ubuntu:
+
+```yaml
+jobs:
+  build:
+    uses: LittleBoxOfSunshine/.github/.github/workflows/rust.yml@main
+    with:
+      apt-packages: libudev-dev
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+```
+
+Separate multiple names with spaces or YAML folded-block whitespace. Only plain
+package names containing lowercase letters, digits, `+`, `.`, and `-` are
+accepted, starting with a lowercase letter or digit. Options, version constraints,
+and shell commands are not supported. The workflow runs `apt-get update` and
+installs the packages with `--no-install-recommends` on the same runner as the
+Rust checks. Invalid input or an installation failure fails the job.
 
 ## Rust Valgrind
 
