@@ -52,8 +52,12 @@ jobs:
 
 Configure a `CODECOV_TOKEN` Actions secret in each calling repository that uploads
 coverage. Coverage upload failures fail the job, matching the source workflow.
-Fork pull requests and Dependabot pull requests normally do not receive Actions secrets, so the
-token-based upload cannot be relied on for those runs. Do not use
+The shared workflow automatically skips Codecov uploads for fork pull requests
+and runs triggered by `dependabot[bot]`, which normally cannot access Actions
+secrets. Coverage generation still runs when `coverage` is enabled. Callers do
+not need their own event-based `upload-coverage` expression. Uploads remain
+enabled for other runs, including same-repository pull requests, so their
+`CODECOV_TOKEN` must be configured. Do not use
 `pull_request_target` to run untrusted pull request code with secrets.
 
 ### Options
@@ -63,7 +67,7 @@ All inputs are optional booleans:
 | Input | Default | Behavior |
 | --- | --- | --- |
 | `coverage` | `true` | Install cargo-llvm-cov and generate all-features coverage. |
-| `upload-coverage` | `true` | Upload coverage to Codecov when `coverage` is also enabled. |
+| `upload-coverage` | `true` | Upload coverage when `coverage` is enabled, except for fork pull requests and Dependabot-triggered runs. |
 | `sccache` | `false` | Enable sccache using GitHub's v2 cache service, except for release and manually dispatched runs. |
 
 Set `upload-coverage: false` to retain local coverage generation without Codecov.
