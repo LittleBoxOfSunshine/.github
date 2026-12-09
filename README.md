@@ -1,24 +1,6 @@
-# Shared GitHub configuration
+# Shared GitHub workflows
 
-Reusable workflows and repository rulesets for LittleBoxOfSunshine repositories.
-
-## Repository rulesets
-
-The JSON definitions in [`.github/rulesets/`](.github/rulesets/) require:
-
-- Squash-only pull requests and resolved review conversations.
-- Code-owner approval, with no administrator bypass.
-- No force pushes or branch deletion, including by admins.
-
-[`.github/CODEOWNERS`](.github/CODEOWNERS) assigns all files to
-`@LittleBoxOfSunshine`. Authors cannot approve their own PRs; with only one code
-owner, that owner's own PRs cannot satisfy required code-owner approval. Add an
-eligible second owner or intentionally revise the policy before enabling it if
-owner-authored PRs must merge.
-
-The definitions target `refs/heads/main` and can be imported through GitHub's
-ruleset settings. Storing them here does not apply them to this repository or
-other repositories automatically. Deployment automation is deferred.
+Reusable workflows for LittleBoxOfSunshine repositories.
 
 ## Rust
 
