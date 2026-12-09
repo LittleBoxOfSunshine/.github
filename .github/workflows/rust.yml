@@ -17,7 +17,7 @@ on:
         default: false
     secrets:
       CODECOV_TOKEN:
-        description: Required when coverage and upload-coverage are enabled
+        description: Required for eligible runs when coverage and upload-coverage are enabled
         required: false
 
 permissions:
@@ -60,7 +60,11 @@ jobs:
         if: inputs.coverage
         run: cargo llvm-cov --all-features --lcov --output-path lcov.info
       - name: Upload coverage to Codecov
-        if: inputs.coverage && inputs.upload-coverage
+        if: >-
+          inputs.coverage && inputs.upload-coverage &&
+          github.actor != 'dependabot[bot]' &&
+          (github.event_name != 'pull_request' ||
+          github.event.pull_request.head.repo.full_name == github.repository)
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
