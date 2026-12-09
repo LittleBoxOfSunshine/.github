@@ -128,6 +128,13 @@ jobs:
     uses: LittleBoxOfSunshine/.github/.github/workflows/rust-valgrind.yml@main
 ```
 
+## Dependabot
+
+[Dependabot configuration](.github/dependabot.yml) groups weekly updates into
+one pull request per ecosystem: GitHub Actions and Cargo. This configuration is
+not inherited by repositories calling the shared workflows; copy it into each
+repository's `.github/dependabot.yml` to use the same grouping there.
+
 ## Versioning
 
 Using `@main` automatically picks up shared workflow updates. Pin the workflow
