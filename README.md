@@ -52,18 +52,23 @@ jobs:
 
 Configure a `CODECOV_TOKEN` Actions secret in each calling repository that uploads
 coverage. Coverage upload failures fail the job, matching the source workflow.
-Fork pull requests and Dependabot pull requests normally do not receive Actions secrets, so the
-token-based upload cannot be relied on for those runs. Do not use
+The shared workflow automatically skips Codecov uploads for fork pull requests
+and runs triggered by `dependabot[bot]`, which normally cannot access Actions
+secrets. Coverage generation still runs when `coverage` is enabled. Callers do
+not need their own event-based `upload-coverage` expression. Uploads remain
+enabled for other runs, including same-repository pull requests, so their
+`CODECOV_TOKEN` must be configured. Do not use
 `pull_request_target` to run untrusted pull request code with secrets.
 
 ### Options
 
-All inputs are optional booleans:
+All inputs are optional. `apt-packages` is a string; the other inputs are booleans:
 
 | Input | Default | Behavior |
 | --- | --- | --- |
+| `apt-packages` | `""` | Install whitespace-separated Ubuntu package names before Rust checks. Empty skips installation. |
 | `coverage` | `true` | Install cargo-llvm-cov and generate all-features coverage. |
-| `upload-coverage` | `true` | Upload coverage to Codecov when `coverage` is also enabled. |
+| `upload-coverage` | `true` | Upload coverage when `coverage` is enabled, except for fork pull requests and Dependabot-triggered runs. |
 | `sccache` | `false` | Enable sccache using GitHub's v2 cache service, except for release and manually dispatched runs. |
 
 Set `upload-coverage: false` to retain local coverage generation without Codecov.
@@ -82,6 +87,28 @@ jobs:
 The shared checks include tests in Clippy and the build, all-features docs, and
 explicit all-features doctests. Repositories migrating from simpler build/test
 workflows gain those checks even when coverage is disabled.
+
+### Additional system packages
+
+Use `apt-packages` when a Rust dependency needs native development libraries.
+For example, Climate-Shark's `serialport` dependency needs `libudev-dev` on Ubuntu:
+
+```yaml
+jobs:
+  build:
+    uses: LittleBoxOfSunshine/.github/.github/workflows/rust.yml@main
+    with:
+      apt-packages: libudev-dev
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+```
+
+Separate multiple names with spaces or YAML folded-block whitespace. Only plain
+package names containing lowercase letters, digits, `+`, `.`, and `-` are
+accepted, starting with a lowercase letter or digit. Options, version constraints,
+and shell commands are not supported. The workflow runs `apt-get update` and
+installs the packages with `--no-install-recommends` on the same runner as the
+Rust checks. Invalid input or an installation failure fails the job.
 
 ## Rust Valgrind
 
@@ -160,6 +187,13 @@ or absent; it does not inherit the controller policies. Keep targets without a
 settings file for centralized defaults, or intentionally maintain their complete
 ruleset overrides there. Check mode reports which targets receive the defaults.
 Private target details remain redacted in public workflow logs and summaries.
+
+## Dependabot
+
+[Dependabot configuration](.github/dependabot.yml) groups weekly updates into
+one pull request per ecosystem: GitHub Actions and Cargo. This configuration is
+not inherited by repositories calling the shared workflows; copy it into each
+repository's `.github/dependabot.yml` to use the same grouping there.
 
 ## Versioning
 

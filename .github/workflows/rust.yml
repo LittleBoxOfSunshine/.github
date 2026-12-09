@@ -3,6 +3,10 @@ name: Rust
 on:
   workflow_call:
     inputs:
+      apt-packages:
+        description: Whitespace-separated Ubuntu package names to install before Rust checks
+        type: string
+        default: ""
       coverage:
         description: Generate all-features code coverage
         type: boolean
@@ -17,7 +21,7 @@ on:
         default: false
     secrets:
       CODECOV_TOKEN:
-        description: Required when coverage and upload-coverage are enabled
+        description: Required for eligible runs when coverage and upload-coverage are enabled
         required: false
 
 permissions:
@@ -32,6 +36,24 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+      - name: Install additional system packages
+        if: inputs.apt-packages != ''
+        env:
+          APT_PACKAGES: ${{ inputs.apt-packages }}
+        run: |
+          read -r -d '' -a packages < <(printf '%s\0' "$APT_PACKAGES")
+          if (( ${#packages[@]} == 0 )); then
+            echo "apt-packages must contain at least one package name" >&2
+            exit 1
+          fi
+          for package in "${packages[@]}"; do
+            if [[ ! "$package" =~ ^[a-z0-9][a-z0-9+.-]*$ ]]; then
+              printf 'Invalid APT package name: %s\n' "$package" >&2
+              exit 1
+            fi
+          done
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends -- "${packages[@]}"
       - name: Run sccache-cache only on non-release runs
         if: inputs.sccache && github.event_name != 'release' && github.event_name != 'workflow_dispatch'
         uses: mozilla-actions/sccache-action@v0.0.11
@@ -60,7 +82,11 @@ jobs:
         if: inputs.coverage
         run: cargo llvm-cov --all-features --lcov --output-path lcov.info
       - name: Upload coverage to Codecov
-        if: inputs.coverage && inputs.upload-coverage
+        if: >-
+          inputs.coverage && inputs.upload-coverage &&
+          github.actor != 'dependabot[bot]' &&
+          (github.event_name != 'pull_request' ||
+          github.event.pull_request.head.repo.full_name == github.repository)
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
