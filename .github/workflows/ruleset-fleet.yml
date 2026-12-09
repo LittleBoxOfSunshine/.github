@@ -1,0 +1,66 @@
+name: Rust ruleset fleet
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check drift before applying rulesets
+        type: choice
+        options:
+          - check
+          - apply
+        default: check
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ruleset-fleet
+  cancel-in-progress: false
+
+jobs:
+  rulesets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify fleet credentials
+        env:
+          GH_TOKEN: ${{ secrets.FLEET_TOKEN }}
+          EXPECTED_OWNER: ${{ github.repository_owner }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Configure FLEET_TOKEN with Contents: read and Administration: write on the target repositories."
+            exit 1
+          fi
+          token_owner="$(gh api user --jq .login)"
+          if [[ "${token_owner,,}" != "${EXPECTED_OWNER,,}" ]]; then
+            echo "::error::FLEET_TOKEN must belong to this controller repository's owner."
+            exit 1
+          fi
+      - name: Build fleet defaults from shared rulesets
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq --slurp --exit-status '
+            if length == 0 then error("No shared rulesets found")
+            else {rulesets: {_undeclared: "keep", entries: .}}
+            end
+          ' .github/rulesets/*.json > "$RUNNER_TEMP/ruleset-defaults.yml"
+      - name: Reconcile enrolled repositories
+        uses: Vivswan/github-settings-as-code@4c0bf57d5af2152ab2c3674387d44ad90953d587 # v3
+        with:
+          token: ${{ secrets.FLEET_TOKEN }}
+          mode: ${{ inputs.mode }}
+          repos: "*"
+          affiliation: owner
+          topics: rust-rulesets
+          archived: skip
+          forks: exclude
+          exclude: .github
+          defaults-file: ${{ runner.temp }}/ruleset-defaults.yml
+          sections: rulesets
+          required-sections: rulesets
+          undeclared: keep
+          private-repos: redact
