@@ -133,6 +133,66 @@ jobs:
     uses: LittleBoxOfSunshine/.github/.github/workflows/rust-valgrind.yml@main
 ```
 
+## Rust ruleset controller
+
+[The fleet workflow](.github/workflows/ruleset-fleet.yml) uses
+[GitHub Settings as Code](https://github.com/Vivswan/github-settings-as-code/blob/main/docs/operate/multi-repo.md)
+to distribute the shared ruleset JSON files from this controller to enrolled
+Rust repositories owned by the same account. The action is pinned to an
+immutable v3 commit.
+
+The shared policies on current upstream `main` are:
+
+- `main-history`: prevent deletion and force pushes to `main`.
+- `main-pull-requests`: require squash-merged pull requests, code-owner review,
+  and resolved review threads, with zero required approving reviews.
+
+These policies target `main`, not an arbitrary default branch. The controller
+does not distribute CODEOWNERS files or configure required CI status checks.
+Configure CODEOWNERS in each target if code-owner review is needed.
+
+### Enrollment and credentials
+
+1. Make sure this checkout includes the shared `.github/rulesets/*.json` files
+   from current `main` before publishing the fleet workflow.
+2. Create a fine-grained personal access token owned by this repository's owner.
+   Grant access to the intended targets with **Contents: read** and
+   **Administration: write** (Metadata read is automatic). Ruleset availability
+   for private repositories depends on the account's GitHub plan.
+3. Store the token as the `FLEET_TOKEN` Actions secret in this controller
+   repository, not in each target. The workflow's `GITHUB_TOKEN` cannot administer
+   other repositories. The workflow verifies the PAT's owner before discovery.
+4. Add the `rust-rulesets` topic to each Rust repository you want to enroll.
+   This is an explicit opt-in, not automatic language detection: the action has
+   no primary-language filter. Archived repositories, forks, and this `.github`
+   controller are excluded. The PAT must have access to every enrolled target.
+5. Run **Rust ruleset fleet** manually with `mode: check` and review the Actions
+   summary. Drift intentionally fails the check without changing repository
+   settings. Then run with `mode: apply` to distribute the policies.
+
+The workflow runs only on manual dispatch and defaults to `check`. After changing
+the policies or enrolling another repository, dispatch it again to check and
+apply. Token expiry, missing permissions, and per-repository failures fail the
+run rather than being silently ignored. No cross-repository secret is used on
+pull requests.
+
+### Defaults and repository overrides
+
+The workflow converts the shared JSON files into one temporary settings document;
+there is no second checked-in copy of the policies. Only the `rulesets` section
+is processed, and unrelated live rulesets are retained. Matching ruleset names
+are updated, so review existing rulesets and bypass actors before applying.
+Renaming or removing a shared ruleset does not delete the old live ruleset;
+retire it explicitly in the affected repositories.
+
+The document is a **fallback, not a merge**. An enrolled repository without
+`.github/settings.yml` receives the shared policies. If that file exists on its
+default branch, its own `rulesets` section is used instead, even if it is empty
+or absent; it does not inherit the controller policies. Keep targets without a
+settings file for centralized defaults, or intentionally maintain their complete
+ruleset overrides there. Check mode reports which targets receive the defaults.
+Private target details remain redacted in public workflow logs and summaries.
+
 ## Dependabot
 
 [Dependabot configuration](.github/dependabot.yml) groups weekly updates into
