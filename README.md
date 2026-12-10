@@ -6,7 +6,10 @@ Reusable workflows for LittleBoxOfSunshine repositories.
 
 [The Rust workflow](.github/workflows/rust.yml) checks formatting, Clippy, documentation, builds, tests, doctests, and
 all-features code coverage on Ubuntu with stable Rust, then uploads coverage to
-Codecov. The caller must contain a Rust project at the repository root.
+Codecov. Default-feature tests run with `cargo nextest run`; all-features coverage
+uses `cargo llvm-cov nextest`. Doctests still use `cargo test --doc --all-features`
+because nextest does not run doctests. The caller must contain a Rust project at
+the repository root; the workflow installs nextest automatically.
 
 ### Formatting setup
 
@@ -113,7 +116,9 @@ Rust checks. Invalid input or an installation failure fails the job.
 ## Rust Valgrind
 
 [The Valgrind workflow](.github/workflows/rust-valgrind.yml) runs default-feature
-tests under Valgrind using `cargo-valgrind` on Ubuntu. It has no inputs or secrets.
+tests with nextest under Valgrind using `cargo valgrind nextest run` on Ubuntu.
+`cargo-valgrind` supplies the Cargo target runner that nextest uses to execute
+each test under Valgrind. It has no inputs or secrets.
 Call it alongside Rust CI; use `needs` to keep memory checks after the normal
 checks, as in CacheBrowns' original workflow:
 
