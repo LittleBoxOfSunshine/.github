@@ -17,10 +17,11 @@ jobs:
       - uses: actions/checkout@v7
       - name: Install Rust
         run: rustup update stable
+      - uses: taiki-e/install-action@cargo-nextest
       - uses: cargo-bins/cargo-binstall@main
       - name: Install valgrind
         run: sudo apt-get update && sudo apt-get install -y valgrind
       - name: Install cargo-valgrind
         run: cargo binstall cargo-valgrind -y
       - name: Detect Memory Leaks
-        run: cargo valgrind test
+        run: cargo valgrind nextest run

@@ -64,6 +64,7 @@ jobs:
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
       - name: Install Rust
         run: rustup update stable
+      - uses: taiki-e/install-action@cargo-nextest
       - uses: taiki-e/install-action@cargo-llvm-cov
         if: inputs.coverage
       - name: Format
@@ -75,12 +76,12 @@ jobs:
       - name: Build default features
         run: cargo build --tests --verbose
       - name: Test default features
-        run: cargo test
+        run: cargo nextest run
       - name: Doc Test
         run: cargo test --doc --all-features
       - name: Generate code coverage
         if: inputs.coverage
-        run: cargo llvm-cov --all-features --lcov --output-path lcov.info
+        run: cargo llvm-cov nextest --all-features --lcov --output-path lcov.info
       - name: Upload coverage to Codecov
         if: >-
           inputs.coverage && inputs.upload-coverage &&
